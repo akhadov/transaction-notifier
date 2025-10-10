@@ -11,6 +11,7 @@ services:
 
   postgres:
     image: postgres:17
+    hostname: postgres
     container_name: postgres
     environment:
       - POSTGRES_DB=transaction-notifier
@@ -28,3 +29,17 @@ services:
       - ACCEPT_EULA=Y
     ports:
       - 8081:80
+
+  rabbitmq:
+    image: rabbitmq:management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    volumes:
+        - ./.containers/queue/data/:/var/lib/rabbitmq
+        - ./.containers/queue/log/:/var/log/rabbitmq
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    ports:
+      - 5672:5672
+      - 15672:15672

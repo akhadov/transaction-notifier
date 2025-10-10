@@ -21,14 +21,6 @@ internal sealed class CreateTransactionCommandHandler(
             CreatedAt = dateTimeProvider.UtcNow
         };
 
-        Transaction? transactionExict = await context.Transactions.AsNoTracking()
-            .SingleOrDefaultAsync(t => t.Id == transaction.Id, cancellationToken);
-
-        if (transactionExict is not null)
-        {
-            return Result.Failure<Guid>(TransactionErrors.AlreadySent(transaction.Id));
-        }
-
         transaction.Raise(new TransactionCreatedDomainEvent(transaction.Id));
 
         context.Transactions.Add(transaction);
