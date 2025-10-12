@@ -1,4 +1,6 @@
-using System.Data.Common;
+﻿using System.Data.Common;
+using System.Globalization;
+using System.Text;
 using Application.Abstractions.Data;
 using Dapper;
 using Domain.Transactions;
@@ -21,28 +23,51 @@ internal sealed class TelegramNotifierJob(
     public async Task Execute(IJobExecutionContext context)
     {
         IReadOnlyList<TransactionCreatedDomainEvent> domainEvents =
-            await messageBroker.ReceiveAsync<TransactionCreatedDomainEvent>(_jobOptions.BatchSize, context.CancellationToken);
+            await messageBroker.ReceiveAsync<TransactionCreatedDomainEvent>(
+                _jobOptions.BatchSize,
+                context.CancellationToken);
 
-        if (!domainEvents.Any())
+        if (domainEvents.Count == 0)
         {
             return;
         }
 
-        using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
+        await using DbConnection connection = await dbConnectionFactory.OpenConnectionAsync();
+
+        const string sql = """
+                           SELECT amount,
+                                  sender,
+                                  receiver
+                           FROM transactions
+                           WHERE id = @TransactionId
+                           """;
 
         foreach (TransactionCreatedDomainEvent domainEvent in domainEvents)
         {
-            const string sql = "SELECT amount, sender, receiver FROM transactions WHERE id = @TransactionId";
+            TransactionDetails? transactionDetails =
+                await connection.QueryFirstOrDefaultAsync<TransactionDetails>(sql, new { domainEvent.TransactionId });
 
-            dynamic? transactionDetails = await connection.QueryFirstOrDefaultAsync(sql, new { domainEvent.TransactionId });
-
-            if (transactionDetails is not null)
+            if (transactionDetails is null)
             {
-                string notificationMessage =
-                    $"New Transaction! Amount: {transactionDetails.amount}, From: {transactionDetails.sender}, To: {transactionDetails.receiver}";
-
-                await telegramService.SendMessageAsync(notificationMessage, context.CancellationToken);
+                continue;
             }
+
+            var sb = new StringBuilder();
+
+
+            sb.AppendLine("💸 New Transaction Alert!");
+            sb.AppendLine("━━━━━━━━━━━━━━━━━━━━━━━");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"💰 Amount: {transactionDetails.Amount}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"👤 From: {transactionDetails.Sender}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"🏦 To: {transactionDetails.Receiver}");
+            sb.AppendLine("━━━━━━━━━━━━━━━━━━━━━━━");
+            sb.AppendLine("✅ Status: Successful");
+
+            string notificationMessage = sb.ToString();
+
+            await telegramService.SendMessageAsync(notificationMessage, context.CancellationToken);
         }
     }
+
+    private sealed record TransactionDetails(decimal Amount, string Sender, string Receiver);
 }

@@ -1,7 +1,7 @@
 using System.Data;
 using Application.Abstractions.Data;
 using Dapper;
-using Infrastructure.MessageBroker; // New using
+using Infrastructure.MessageBroker;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Newtonsoft.Json;
@@ -19,20 +19,20 @@ internal sealed class ProcessOutboxMessagesJob : IJob
     };
 
     private readonly IDbConnectionFactory _dbConnectionFactory;
-    private readonly IMessageBroker _messageBroker; // Changed from IDomainEventsDispatcher
+    private readonly IMessageBroker _messageBroker;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly OutboxOptions _outboxOptions;
     private readonly ILogger<ProcessOutboxMessagesJob> _logger;
 
     public ProcessOutboxMessagesJob(
         IDbConnectionFactory dbConnectionFactory,
-        IMessageBroker messageBroker, // Changed
+        IMessageBroker messageBroker,
         IDateTimeProvider dateTimeProvider,
         IOptions<OutboxOptions> outboxOptions,
         ILogger<ProcessOutboxMessagesJob> logger)
     {
         _dbConnectionFactory = dbConnectionFactory;
-        _messageBroker = messageBroker; // Changed
+        _messageBroker = messageBroker;
         _dateTimeProvider = dateTimeProvider;
         _logger = logger;
         _outboxOptions = outboxOptions.Value;
@@ -57,7 +57,6 @@ internal sealed class ProcessOutboxMessagesJob : IJob
                     outboxMessage.Content,
                     JsonSerializerSettings)!;
 
-                // This is the main change in this method
                 await _messageBroker.PublishAsync(domainEvent, context.CancellationToken);
             }
             catch (Exception caughtException)
