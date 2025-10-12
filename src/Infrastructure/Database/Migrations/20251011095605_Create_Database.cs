@@ -7,11 +7,14 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Infrastructure.Database.Migrations
 {
     /// <inheritdoc />
-    public partial class Second_Change : Migration
+    public partial class Create_Database : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.EnsureSchema(
+                name: "public");
+
             migrationBuilder.CreateTable(
                 name: "outbox_message_consumers",
                 schema: "public",
@@ -41,6 +44,22 @@ namespace Infrastructure.Database.Migrations
                 {
                     table.PrimaryKey("pk_outbox_messages", x => x.id);
                 });
+
+            migrationBuilder.CreateTable(
+                name: "transactions",
+                schema: "public",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false),
+                    amount = table.Column<decimal>(type: "numeric", nullable: false),
+                    sender = table.Column<string>(type: "text", nullable: false),
+                    receiver = table.Column<string>(type: "text", nullable: false),
+                    created_at = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_transactions", x => x.id);
+                });
         }
 
         /// <inheritdoc />
@@ -52,6 +71,10 @@ namespace Infrastructure.Database.Migrations
 
             migrationBuilder.DropTable(
                 name: "outbox_messages",
+                schema: "public");
+
+            migrationBuilder.DropTable(
+                name: "transactions",
                 schema: "public");
         }
     }

@@ -1,7 +1,6 @@
 ﻿using Application.Abstractions.Data;
 using Application.Abstractions.Messaging;
 using Domain.Transactions;
-using Microsoft.EntityFrameworkCore;
 using SharedKernel;
 
 namespace Application.Transactions.Create;

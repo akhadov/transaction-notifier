@@ -1,5 +1,3 @@
-using System;
-
 namespace Infrastructure.Outbox;
 
 public sealed class OutboxOptions

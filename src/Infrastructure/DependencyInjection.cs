@@ -1,4 +1,5 @@
 ﻿using Application.Abstractions.Data;
+using Dapper;
 using Infrastructure.Database;
 using Infrastructure.DomainEvents;
 using Infrastructure.Outbox;
@@ -7,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using Quartz;
 using SharedKernel;
 
@@ -33,7 +35,14 @@ public static class DependencyInjection
 
     private static IServiceCollection AddDatabase(this IServiceCollection services, IConfiguration configuration)
     {
+        SqlMapper.AddTypeHandler(new DateOnlyTypeHandler());
+
+        SqlMapper.AddTypeHandler(new GenericArrayHandler<string>());
+
         string? connectionString = configuration.GetConnectionString("Database");
+
+        services.AddSingleton<IDbConnectionFactory>(_ =>
+            new DbConnectionFactory(new NpgsqlDataSourceBuilder(connectionString).Build()));
 
         services.AddDbContext<ApplicationDbContext>(
             options => options

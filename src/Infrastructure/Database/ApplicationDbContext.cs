@@ -1,7 +1,6 @@
 ﻿using System.Data;
 using Application.Abstractions.Data;
 using Domain.Transactions;
-using Infrastructure.DomainEvents;
 using Infrastructure.Exceptions;
 using Infrastructure.Outbox;
 using Microsoft.EntityFrameworkCore;
