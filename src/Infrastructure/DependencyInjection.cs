@@ -1,8 +1,9 @@
 ﻿using Application.Abstractions.Data;
 using Dapper;
 using Infrastructure.Database;
-using Infrastructure.DomainEvents;
+using Infrastructure.MessageBroker;
 using Infrastructure.Outbox;
+using Infrastructure.Telegram;
 using Infrastructure.Time;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -22,13 +23,13 @@ public static class DependencyInjection
         services
             .AddServices()
             .AddDatabase(configuration)
-            .AddBackgroundJobs(configuration);
+            .AddBackgroundJobs(configuration)
+            .AddMessageBroker(configuration)
+            .AddTelegram(configuration);
 
     private static IServiceCollection AddServices(this IServiceCollection services)
     {
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
-
-        services.AddTransient<IDomainEventsDispatcher, DomainEventsDispatcher>();
 
         return services;
     }
@@ -59,11 +60,33 @@ public static class DependencyInjection
     {
         services.Configure<OutboxOptions>(configuration.GetSection("Outbox"));
 
+        services.Configure<TelegramNotifierJobOptions>(configuration.GetSection(TelegramNotifierJobOptions.SettingsKey));
+
         services.AddQuartz();
 
         services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
 
         services.ConfigureOptions<ProcessOutboxMessagesJobSetup>();
+
+        services.ConfigureOptions<TelegramNotifierJobSetup>();
+
+        return services;
+    }
+
+    private static IServiceCollection AddMessageBroker(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<MessageBrokerSettings>(configuration.GetSection(MessageBrokerSettings.SettingsKey));
+
+        services.AddSingleton<IMessageBroker, RabbitMQMessageBroker>();
+
+        return services;
+    }
+
+    private static IServiceCollection AddTelegram(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<TelegramOptions>(configuration.GetSection(TelegramOptions.SettingsKey));
+
+        services.AddTransient<ITelegramService, TelegramService>();
 
         return services;
     }

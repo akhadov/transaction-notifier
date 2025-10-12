@@ -1,16 +1,16 @@
-﻿namespace Infrastructure.MessageBroker;
+namespace Infrastructure.MessageBroker;
 
 public sealed class MessageBrokerSettings
 {
     public const string SettingsKey = "MessageBroker";
 
-    public string HostName { get; set; }
+    public string HostName { get; init; }
 
-    public int Port { get; set; }
+    public int Port { get; init; }
 
-    public string UserName { get; set; }
+    public string UserName { get; init; }
 
-    public string Password { get; set; }
+    public string Password { get; init; }
 
-    public string QueueName { get; set; }
+    public string QueueName { get; init; }
 }
